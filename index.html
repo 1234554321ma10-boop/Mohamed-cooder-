@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شيفرة المربعات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1424; --panel:#171e33; --panel2:#1f2742; --line:#2c3657; --text:#eef1f8; --muted:#97a0bb;
+  --red:#e2534a; --red-d:#7a2622; --blue:#3f8cff; --blue-d:#1d3f78; --gold:#f2b632; --gold-d:#7a5a12;
+  --card:#efe6d2; --card-t:#2b2416; --neutral:#b9b29f; --assassin:#111;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Tajawal',system-ui,sans-serif}
+body{min-height:100vh;background:radial-gradient(1200px 600px at 80% -10%,#24305a 0%,transparent 60%),radial-gradient(900px 500px at -10% 110%,#3a1f2a 0%,transparent 55%),var(--bg)}
+button{font-family:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;font-size:15px;font-weight:700;color:var(--text);background:var(--panel2);transition:transform .08s,filter .15s}
+button:hover:not(:disabled){filter:brightness(1.15)}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:var(--gold);color:#241a02}
+.redbtn{background:var(--red)} .bluebtn{background:var(--blue)}
+input{font-family:inherit;font-size:16px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:#0c1120;color:var(--text);outline:none;width:100%}
+input:focus{border-color:var(--gold)}
+.wrap{max-width:1100px;margin:0 auto;padding:18px}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.logo{display:flex;align-items:center;gap:12px;justify-content:center;margin:26px 0 6px}
+.logo h1{margin:0;font-size:38px;font-weight:800;letter-spacing:-.5px}
+.logo .mark{width:46px;height:46px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.logo .mark i{border-radius:5px}
+.tag{text-align:center;color:var(--muted);margin:0 0 24px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.home{max-width:460px;margin:0 auto;display:grid;gap:14px}
+.row{display:flex;gap:10px;align-items:center}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.rules{max-width:760px;margin:22px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rule{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.rule b{display:block;margin-bottom:6px;font-size:16px}
+.rule p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+@media (max-width:720px){.rules{grid-template-columns:1fr}}
+.err{color:#ff8a80;font-size:14px;min-height:18px}
+
+/* lobby */
+.lobbyhead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.code{font-size:30px;font-weight:800;letter-spacing:6px;background:#0c1120;border:1px dashed var(--gold);color:var(--gold);padding:6px 16px;border-radius:12px;direction:ltr}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.teams{grid-template-columns:1fr}}
+.team{border-radius:16px;padding:14px;border:2px solid}
+.team.red{background:linear-gradient(180deg,#3a1a1f,#1c1422);border-color:var(--red-d)}
+.team.blue{background:linear-gradient(180deg,#16274a,#141a2e);border-color:var(--blue-d)}
+.team h3{margin:0 0 10px;font-size:20px}
+.slot{background:rgba(0,0,0,.25);border-radius:10px;padding:10px;margin-bottom:10px}
+.slot .lbl{font-size:13px;color:var(--muted);margin-bottom:6px}
+.chip{display:inline-block;background:rgba(255,255,255,.08);padding:4px 10px;border-radius:999px;margin:2px;font-size:14px}
+.chip.me{outline:2px solid var(--gold)}
+.unassigned{margin-top:14px}
+
+/* game */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.score{display:flex;gap:10px;align-items:stretch}
+.sc{border-radius:12px;padding:8px 14px;min-width:120px}
+.sc.red{background:var(--red-d)} .sc.blue{background:var(--blue-d)}
+.sc .n{font-size:28px;font-weight:800;line-height:1}
+.sc .s{font-size:12px;opacity:.85}
+.sc.active{box-shadow:0 0 0 3px var(--gold)}
+.status{flex:1;min-width:220px;text-align:center;font-size:18px;font-weight:700}
+.layout{display:grid;grid-template-columns:1fr 280px;gap:14px}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.boardwrap{position:relative}
+.board{direction:ltr;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;position:relative}
+.cardw{aspect-ratio:1.45/1;border-radius:10px;background:var(--card);color:var(--card-t);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:clamp(13px,2.1vw,22px);padding:4px;position:relative;user-select:none;box-shadow:0 3px 0 rgba(0,0,0,.35);transition:transform .1s}
+.cardw.click{cursor:pointer}
+.cardw.click:hover{transform:translateY(-2px)}
+.cardw.spy-red{box-shadow:inset 0 0 0 5px var(--red),0 3px 0 rgba(0,0,0,.35)}
+.cardw.spy-blue{box-shadow:inset 0 0 0 5px var(--blue),0 3px 0 rgba(0,0,0,.35)}
+.cardw.spy-assassin{box-shadow:inset 0 0 0 5px #000,0 3px 0 rgba(0,0,0,.35)}
+.cardw.spy-kalak{box-shadow:inset 0 0 0 5px var(--gold),0 3px 0 rgba(0,0,0,.35)}
+.cardw.spy-kalak:after,.cardw.r-kalak:after{content:"★";position:absolute;top:3px;left:7px;font-size:14px;color:var(--gold-d)}
+.cardw.r-red{background:var(--red);color:#fff}
+.cardw.r-blue{background:var(--blue);color:#fff}
+.cardw.r-neutral{background:#5d5a52;color:#d8d3c5}
+.cardw.r-assassin{background:#000;color:#ff5a5a}
+.cardw.r-kalak{background:var(--gold);color:#3a2a00}
+.cardw.r-kalak:after{color:#7a5a12}
+.cardw.revealed{box-shadow:none;opacity:.92}
+.cardw.revealed .w{opacity:.8;font-size:.8em}
+.cardw .by{position:absolute;bottom:3px;right:6px;font-size:10px;opacity:.7}
+.sq{position:absolute;width:22px;height:22px;transform:translate(-50%,-50%) rotate(45deg);border-radius:4px;pointer-events:none;z-index:2;background:rgba(15,20,36,.6);border:2px solid rgba(255,255,255,.18)}
+.sq.red{background:var(--red);border-color:#fff}
+.sq.blue{background:var(--blue);border-color:#fff}
+.sq.pop{animation:pop .5s}
+@keyframes pop{0%{transform:translate(-50%,-50%) rotate(45deg) scale(.2)}70%{transform:translate(-50%,-50%) rotate(45deg) scale(1.5)}100%{transform:translate(-50%,-50%) rotate(45deg) scale(1)}}
+.side{display:grid;gap:12px;align-content:start}
+.cluebox{display:grid;gap:8px}
+.clueshow{font-size:22px;font-weight:800;text-align:center;padding:10px;border-radius:12px;background:#0c1120;border:1px solid var(--line)}
+.clueshow small{display:block;font-size:13px;color:var(--muted);font-weight:500}
+.log{max-height:260px;overflow:auto;font-size:14px;display:grid;gap:4px}
+.log div{padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.04)}
+.log .red{border-right:3px solid var(--red)} .log .blue{border-right:3px solid var(--blue)}
+.who{font-size:13px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(5,8,16,.78);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{background:var(--panel);border:2px solid var(--gold);border-radius:18px;padding:22px;max-width:640px;max-height:94vh;overflow:auto;width:100%;text-align:center}
+.modal h2{margin:0 0 6px;color:var(--gold)}
+.timer{font-size:34px;font-weight:800;margin:6px 0}
+.cats,.opts{display:grid;gap:10px;margin-top:12px}
+.opts{grid-template-columns:1fr 1fr}
+.opts button,.cats button{padding:14px;font-size:16px}
+.opts button.right{background:#2f9e5b} .opts button.wrong{background:#8b2a2a}
+.qboard{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}
+.qcol{display:grid;gap:6px}
+.qcat{font-size:12px;font-weight:700;background:#0c1120;border-radius:8px;padding:6px 2px;min-height:44px;display:flex;align-items:center;justify-content:center}
+.qcell{background:var(--gold);color:#241a02;padding:10px 0;font-size:16px}
+.qcell:disabled{background:#2a2f44;color:#666;opacity:1}
+.lifes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:14px;font-size:13px}
+.lifes button{padding:7px 10px;font-size:13px}
+@media (max-width:520px){.qboard{grid-template-columns:repeat(3,1fr)}}
+.q{font-size:20px;font-weight:700;line-height:1.6;margin:10px 0}
+.win{font-size:30px;font-weight:800}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--gold);color:#241a02;padding:10px 18px;border-radius:999px;font-weight:800;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HOME -->
+  <section id="home">
+    <div class="logo">
+      <div class="mark"><i style="background:var(--red)"></i><i style="background:var(--gold)"></i><i style="background:var(--card)"></i><i style="background:var(--blue)"></i></div>
+      <h1>شيفرة المربعات</h1>
+    </div>
+    <p class="tag">كود نيمز + تربع/سين جيم + المربعات — فريقين، أونلاين، من أي جهاز</p>
+    <div class="panel home">
+      <label class="muted" for="nick">اسمك في اللعبة</label>
+      <input id="nick" maxlength="18" placeholder="مثلاً: بو فهد">
+      <button class="primary" id="createBtn">إنشاء غرفة جديدة</button>
+      <div class="or">أو</div>
+      <div class="row">
+        <input id="joinCode" maxlength="5" placeholder="كود الغرفة" style="direction:ltr;text-transform:uppercase;letter-spacing:4px;text-align:center">
+        <button id="joinBtn" style="white-space:nowrap">دخول</button>
+      </div>
+      <div class="err" id="homeErr"></div>
+    </div>
+    <div class="rules">
+      <div class="rule"><b>🕵️ الشيفرة</b><p>القائد يشوف ألوان البطاقات ويعطي فريقه كلمة ورقم. الفريق يخمن بطاقاته. كل بطاقة لكم = 100 نقطة، وتخليص بطاقاتكم = +300 ونهاية الجولة. البطاقة السوداء = خسارة فورية.</p></div>
+      <div class="rule"><b>◆ المربعات</b><p>كل ٤ بطاقات متجاورة تشكل مربع. اللي يكشف آخر بطاقة في المربع يقفله ويكسب 100، حتى لو كانت البطاقة مو لونه.</p></div>
+      <div class="rule"><b>★ لوحة الأسئلة</b><p>فيه ٤ بطاقات تحدي مخفية. تكشفونها وتنفتح لوحة ٦ فئات × 200/400/600. صح = النقاط وتكملون، غلط = ينتهي دوركم. ولكل فريق ٣ وسائل مساعدة.</p></div>
+    </div>
+  </section>
+
+  <!-- LOBBY -->
+  <section id="lobby" class="hidden">
+    <div class="lobbyhead">
+      <div>
+        <div class="muted">كود الغرفة، أرسله لربعك:</div>
+        <div class="row" style="margin-top:6px"><span class="code" id="lobbyCode"></span><button id="copyCode">نسخ</button></div>
+      </div>
+      <div class="row">
+        <button id="leaveBtn">خروج</button>
+        <button class="primary" id="startBtn">ابدأ اللعبة</button>
+      </div>
+    </div>
+    <div class="teams">
+      <div class="team red">
+        <h3>🔴 الفريق الأحمر</h3>
+        <div class="slot"><div class="lbl">القائد (يشوف الألوان)</div><div id="redSpy"></div><button class="redbtn" data-join="red:spy" style="margin-top:6px">أكون القائد</button></div>
+        <div class="slot"><div class="lbl">المخمّنين</div><div id="redOps"></div><button class="redbtn" data-join="red:op" style="margin-top:6px">انضم كمخمّن</button></div>
+      </div>
+      <div class="team blue">
+        <h3>🔵 الفريق الأزرق</h3>
+        <div class="slot"><div class="lbl">القائد (يشوف الألوان)</div><div id="blueSpy"></div><button class="bluebtn" data-join="blue:spy" style="margin-top:6px">أكون القائد</button></div>
+        <div class="slot"><div class="lbl">المخمّنين</div><div id="blueOps"></div><button class="bluebtn" data-join="blue:op" style="margin-top:6px">انضم كمخمّن</button></div>
+      </div>
+    </div>
+    <div class="panel unassigned"><span class="muted">بدون فريق: </span><span id="noTeam"></span></div>
+    <div class="err" id="lobbyErr" style="margin-top:10px"></div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="hidden">
+    <div class="top">
+      <div class="score">
+        <div class="sc red" id="scRed"><div class="n" id="ptRed">0</div><div class="s">الأحمر · باقي <span id="lfRed"></span> · <span id="sqRed"></span>◆</div></div>
+        <div class="sc blue" id="scBlue"><div class="n" id="ptBlue">0</div><div class="s">الأزرق · باقي <span id="lfBlue"></span> · <span id="sqBlue"></span>◆</div></div>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="row"><span class="code" id="gameCode" style="font-size:18px;letter-spacing:3px;padding:4px 10px"></span></div>
+    </div>
+    <div class="layout">
+      <div class="boardwrap">
+        <div class="board" id="board"></div>
+      </div>
+      <div class="side">
+        <div class="panel cluebox" id="clueBox"></div>
+        <div class="panel">
+          <div class="who" id="meInfo"></div>
+          <div class="legend" style="margin-top:8px">
+            <span><i style="background:var(--red)"></i>أحمر</span><span><i style="background:var(--blue)"></i>أزرق</span>
+            <span><i style="background:#5d5a52"></i>محايد</span><span><i style="background:var(--gold)"></i>تحدي ★</span><span><i style="background:#000;border:1px solid #555"></i>قاتل</span>
+          </div>
+        </div>
+        <div class="panel"><b>سجل اللعب</b><div class="log" id="log" style="margin-top:8px"></div></div>
+        <div class="row"><button id="newRound" style="flex:1">جولة جديدة</button><button id="toLobby" style="flex:1">تغيير الفرق</button></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="err" id="globalErr" style="text-align:center;margin-top:14px"></div>
+</div>
+
+<div class="overlay hidden" id="overlay"><div class="modal" id="modal"></div></div>
+<div class="toast hidden" id="toast"></div>
+
+<script>
+/* ===================== DATA ===================== */
+const WORDS = ("تفاحة قمر شمس بحر جمل صقر نخلة قهوة سيارة طائرة قلم كتاب باب مفتاح ساعة هاتف جبل صحراء مطر ثلج نار ماء ملك أسد ذئب حصان سمكة لؤلؤ سفينة ميناء سوق برج جسر قصر خيمة دلة تمر رز خبز عسل حليب ملح سكر فلفل ليمون موز عنب بطيخ وردة شجرة غابة نهر جزيرة كهف نجمة كوكب صاروخ روبوت حاسوب شاشة كاميرا مرآة كرسي طاولة سرير وسادة شنطة حذاء قبعة نظارة خاتم ذهب فضة حديد ماس كنز خريطة بوصلة قرصان شبح ساحر تنين فارس سيف درع قلعة طبيب معلم شرطي طباخ مهندس لاعب ملعب كرة هدف حكم صافرة طبل عود أغنية فيلم مسرح مهرج سيرك فيل زرافة قرد دب نمر ثعلب بومة حمامة ببغاء نحلة نملة عنكبوت فراشة ثعبان تمساح دلفين حوت قرش أخطبوط سلحفاة ضفدع بطريق مظلة شمعة مصباح بركان زلزال رعد برق رياح غيمة سهم شبكة فخ سر حلم ظل صوت مدرسة مستشفى مطار قطار دراجة باص تاكسي بنك فلوس بطاقة رسالة طابع هدية كعكة شاي بخور عطر غترة بيت مطبخ ثلاجة بالون جرس عين قلب يد رأس").split(" ");
+
+// each category: 3 easy (200), 3 medium (400), 3 hard (600)
+const CATS = {
+  "جغرافيا":[
+    ["ما عاصمة سلطنة عُمان؟","مسقط","صلالة","نزوى","صحار"],
+    ["كم عدد دول مجلس التعاون الخليجي؟","6","5","7","8"],
+    ["في أي قارة تقع البرازيل؟","أمريكا الجنوبية","أمريكا الشمالية","أفريقيا","أوروبا"],
+    ["ما أكبر محيط في العالم؟","المحيط الهادئ","المحيط الأطلسي","المحيط الهندي","المحيط المتجمد الشمالي"],
+    ["ما عاصمة تركيا؟","أنقرة","إسطنبول","إزمير","بورصة"],
+    ["ما أعلى قمة جبلية في العالم؟","إيفرست","كليمنجارو","مون بلان","كي 2"],
+    ["ما عاصمة أستراليا؟","كانبرا","سيدني","ملبورن","بيرث"],
+    ["ما عاصمة كندا؟","أوتاوا","تورنتو","مونتريال","فانكوفر"],
+    ["ما أكبر دولة عربية من حيث المساحة؟","الجزائر","السعودية","مصر","السودان"]
+  ],
+  "تاريخ":[
+    ["من أول الخلفاء الراشدين؟","أبو بكر الصديق","عمر بن الخطاب","عثمان بن عفان","علي بن أبي طالب"],
+    ["إلى أي مدينة كانت الهجرة النبوية؟","يثرب (المدينة المنورة)","الطائف","مكة","الحبشة"],
+    ["من أول إنسان مشى على سطح القمر؟","نيل آرمسترونغ","يوري غاغارين","باز ألدرين","جون غلين"],
+    ["في أي سنة انتهت الحرب العالمية الثانية؟","1945","1939","1918","1950"],
+    ["لمن بُني الهرم الأكبر في الجيزة؟","خوفو","توت عنخ آمون","رمسيس الثاني","كليوباترا"],
+    ["في أي سنة استقلت البحرين؟","1971","1961","1968","1981"],
+    ["في أي سنة سقطت غرناطة؟","1492","1453","1517","1258"],
+    ["في أي سنة قام اتحاد الإمارات العربية المتحدة؟","1971","1965","1975","1980"],
+    ["في أي سنة استقلت الكويت؟","1961","1971","1950","1945"]
+  ],
+  "علوم":[
+    ["ما أقرب كوكب إلى الشمس؟","عطارد","الزهرة","المريخ","الأرض"],
+    ["كم درجة غليان الماء عند مستوى سطح البحر؟","100 مئوية","90 مئوية","120 مئوية","80 مئوية"],
+    ["ما أصغر وحدة بناء في الكائن الحي؟","الخلية","النسيج","العضو","الذرة"],
+    ["ما أكبر كوكب في المجموعة الشمسية؟","المشتري","زحل","نبتون","الأرض"],
+    ["ما الرمز الكيميائي للذهب؟","Au","Ag","Go","Gd"],
+    ["ما الغاز الأكثر وجوداً في الغلاف الجوي؟","النيتروجين","الأكسجين","ثاني أكسيد الكربون","الهيدروجين"],
+    ["كم عدد عظام جسم الإنسان البالغ؟","206","180","250","300"],
+    ["كم قلباً للأخطبوط؟","3","1","2","4"],
+    ["كم سرعة الضوء تقريباً؟","300 ألف كم/ث","30 ألف كم/ث","3 ملايين كم/ث","3 آلاف كم/ث"]
+  ],
+  "رياضة":[
+    ["كم لاعباً لكل فريق داخل ملعب كرة القدم؟","11","10","9","12"],
+    ["أين أقيمت كأس العالم 2022؟","قطر","روسيا","البرازيل","الإمارات"],
+    ["في أي لعبة يُقال «كش ملك»؟","الشطرنج","الدامة","الكيرم","البلوت"],
+    ["من فاز بكأس العالم 2022؟","الأرجنتين","فرنسا","البرازيل","كرواتيا"],
+    ["كم عدد الحلقات في شعار الألعاب الأولمبية؟","5","4","6","7"],
+    ["كم لاعباً لكل فريق داخل ملعب كرة السلة؟","5","6","7","4"],
+    ["ما اسم الحلبة التي تستضيف سباق جائزة البحرين الكبرى للفورمولا 1؟","حلبة البحرين الدولية","حلبة ياس","حلبة لوسيل","حلبة جدة"],
+    ["كم أقصى عدد من المجموعات في مباراة تنس رجال بالبطولات الكبرى؟","5","3","4","7"],
+    ["كم مرة فازت البرازيل بكأس العالم لكرة القدم؟","5","4","3","6"]
+  ],
+  "الخليج والتراث":[
+    ["ماذا يُسمى غطاء الرأس الرجالي الأبيض؟","الغترة","البشت","الوزار","الكندورة"],
+    ["تُستخدم «الدلة» لصب…","القهوة","الماء","اللبن","الشاي"],
+    ["ما الحيوان الملقب بسفينة الصحراء؟","الجمل","الحصان","المها","الغزال"],
+    ["ماذا كان يُسمى صيد اللؤلؤ قديماً في الخليج؟","الغوص","القنص","الحداق","السفر"],
+    ["«القرقيعان» يُحتفل به في أي شهر؟","رمضان","شوال","ذو الحجة","محرم"],
+    ["ما عاصمة قطر؟","الدوحة","الوكرة","الخور","الريان"],
+    ["ماذا تعني كلمة «النوخذة»؟","قائد السفينة","الغواص","التاجر","الطباخ"],
+    ["ما اسم الجسر الذي يربط البحرين بالسعودية؟","جسر الملك فهد","جسر الشيخ خليفة","جسر الملك حمد","جسر الشيخ عيسى"],
+    ["«الهريس» طبق أساسه…","القمح واللحم","الرز والسمك","الطحين والتمر","العدس والخضار"]
+  ],
+  "منوعات":[
+    ["كم يوماً في السنة الكبيسة؟","366","365","364","367"],
+    ["كم ضلعاً للشكل المسدس؟","6","5","8","7"],
+    ["كم لوناً في قوس قزح؟","7","6","5","8"],
+    ["كم عدد كواكب المجموعة الشمسية؟","8","9","7","10"],
+    ["ما العملة الرسمية لليابان؟","الين","اليوان","الوون","الروبية"],
+    ["ما الشيء الذي كلما أخذت منه كبر؟","الحفرة","البالون","الظل","الكتاب"],
+    ["كم ساعة في الأسبوع؟","168","144","172","160"],
+    ["كم دقيقة في اليوم؟","1440","1240","1400","1640"],
+    ["ما اللغة الأكثر تحدثاً كلغة أم في العالم؟","الصينية","الإنجليزية","الإسبانية","العربية"]
+  ]
+};
+const LEVELS = [200,400,600];
+const CAT_NAMES = Object.keys(CATS);
+const TEAM_AR = {red:"الأحمر", blue:"الأزرق"};
+const other = t => t==="red" ? "blue" : "red";
+// 16 squares: each 2x2 block, top-left at (r,c) r,c in 0..3
+const BLOCKS = []; for(let r=0;r<4;r++) for(let c=0;c<4;c++) BLOCKS.push([r*5+c, r*5+c+1, (r+1)*5+c, (r+1)*5+c+1]);
+
+/* ===================== HELPERS ===================== */
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function esc(s){ return String(s??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.remove("hidden"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.add("hidden"),2200); }
+function lsGet(k){ try{return localStorage.getItem(k);}catch(e){return null;} }
+function lsSet(k,v){ try{localStorage.setItem(k,v);}catch(e){} }
+function show(id){ ["home","lobby","game"].forEach(s => $(s).classList.toggle("hidden", s!==id)); }
+
+/* ===================== STATE ===================== */
+let db=null, user=null, myId=null;
+let roomCode=null, game=null, players={};
+let unsubGame=null, unsubPlayers=null, loadTimer=null;
+let lastSquares=null;
+
+function newBoard(startTeam){
+  const words = shuffle(WORDS).slice(0,25);
+  const colors = [];
+  for(let i=0;i<9;i++) colors.push(startTeam);
+  for(let i=0;i<8;i++) colors.push(other(startTeam));
+  for(let i=0;i<3;i++) colors.push("neutral");
+  for(let i=0;i<4;i++) colors.push("kalak");
+  colors.push("assassin");
+  return {words, colors: shuffle(colors)};
+}
+function freshGameState(prev){
+  const start = Math.random()<.5 ? "red" : "blue";
+  const b = newBoard(start);
+  return {
+    code: roomCode, hostId: prev?.hostId || myId, createdAt: prev?.createdAt || Date.now(),
+    phase: "play", words: b.words, colors: b.colors,
+    revealed: Array(25).fill(false), revealedBy: Array(25).fill(null),
+    squares: Array(16).fill(null),
+    start, turn: start, step: "clue", clue: null, guessesLeft: 0,
+    scores: {red:0, blue:0}, left: {red: start==="red"?9:8, blue: start==="blue"?9:8},
+    trivia: null, lastTrivia: null, usedQ: prev?.usedQ || [], usedCells: [],
+    lifelines: {red:{fifty:true,dbl:true,time:true}, blue:{fifty:true,dbl:true,time:true}},
+    winner: null, reason: "",
+    log: [{t:start, m:`بدأت الجولة، يبدأ الفريق ${TEAM_AR[start]}`}], v: (prev?.v||0)+1
+  };
+}
+function addLog(st, team, m){ st.log = [{t:team, m}, ...(st.log||[])].slice(0,30); }
+
+/* ===================== DB ACTIONS ===================== */
+function gameRef(){ return db.doc("rooms/"+roomCode); }
+function playerRef(){ return db.doc("rooms/"+roomCode+"/players/"+myId); }
+
+// Apply a change to the latest game state, holding a short lease so two players can't clash.
+async function act(fn){
+  const ref = gameRef();
+  for(let i=0;i<8;i++){
+    let lease;
+    try{ lease = await ref.acquire({holder: myId+":"+Math.random().toString(36).slice(2,7), ttlMs: 4000}); }
+    catch(e){ lease = {acquired:true}; }
+    if(lease.acquired){
+      try{
+        const snap = await ref.get();
+        if(!snap.exists) return;
+        const st = structuredClone(snap.data());
+        if(fn(st) === false) return;
+        st.v = (st.v||0)+1;
+        await ref.set(st);
+      }catch(e){ showErr(e); }
+      return;
+    }
+    await sleep(250 + Math.random()*350);
+  }
+  toast("الشبكة زحمة، جرب مرة ثانية");
+}
+function showErr(e){
+  console.error(e);
+  const code = e && e.code;
+  $("globalErr").textContent = code==="invalid_argument" ? "ما عندك صلاحية تعديل في هذي اللعبة. اطلب من صاحب اللعبة يعطيك صلاحية «Contributor»." :
+    code==="quota_exceeded" ? "امتلأت قاعدة بيانات اللعبة." : "صار خطأ في الاتصال، جرب مرة ثانية.";
+}
+
+/* ===================== HOME ===================== */
+async function init(){
+  $("nick").value = lsGet("sq_nick") || "";
+  try{ db = await claude.use("db"); }catch(e){ db=null; }
+  try{ user = await claude.use("user"); }catch(e){ user=null; }
+  if(!db){
+    $("homeErr").textContent = "اللعب الجماعي يحتاج تفتح اللعبة من رابطها في Claude وأنت مسجل دخول.";
+    $("createBtn").disabled = $("joinBtn").disabled = true;
+    return;
+  }
+  try{ myId = user ? await user.id() : null; }catch(e){ myId=null; }
+  if(!myId){ myId = lsGet("sq_id") || ("g"+Math.random().toString(36).slice(2,12)); lsSet("sq_id", myId); }
+  const h = (location.hash||"").replace("#","").toUpperCase();
+  if(/^[A-Z]{4}$/.test(h)) $("joinCode").value = h;
+  const last = lsGet("sq_room");
+  if(!h && last) $("joinCode").value = last;
+}
+function getNick(){
+  const n = $("nick").value.trim();
+  if(!n){ $("homeErr").textContent = "اكتب اسمك أول"; return null; }
+  lsSet("sq_nick", n); return n;
+}
+$("createBtn").onclick = async () => {
+  const nick = getNick(); if(!nick) return;
+  $("createBtn").disabled = true;
+  try{
+    const L = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    let code;
+    for(let i=0;i<6;i++){
+      code = Array.from({length:4},()=>L[Math.floor(Math.random()*L.length)]).join("");
+      const s = await db.doc("rooms/"+code).get();
+      if(!s.exists || (Date.now()-(s.data().createdAt||0)) > 12*3600e3) break;
+    }
+    roomCode = code;
+    await gameRef().set({code, hostId: myId, createdAt: Date.now(), phase:"lobby", usedQ:[], log:[], v:1});
+    await enterRoom(nick);
+  }catch(e){ showErr(e); }
+  $("createBtn").disabled = false;
+};
+$("joinBtn").onclick = async () => {
+  const nick = getNick(); if(!nick) return;
+  const code = $("joinCode").value.trim().toUpperCase();
+  if(!/^[A-Z]{4}$/.test(code)){ $("homeErr").textContent = "الكود ٤ حروف إنجليزية"; return; }
+  $("joinBtn").disabled = true;
+  try{
+    const s = await db.doc("rooms/"+code).get();
+    if(!s.exists){ $("homeErr").textContent = "ما لقيت غرفة بهذا الكود"; }
+    else { roomCode = code; await enterRoom(nick); }
+  }catch(e){ showErr(e); }
+  $("joinBtn").disabled = false;
+};
+
+async function enterRoom(nick){
+  lsSet("sq_room", roomCode);
+  try{ history.replaceState(null,"","#"+roomCode); }catch(e){}
+  const ps = await playerRef().get();
+  const prev = ps.exists ? ps.data() : {};
+  await playerRef().set({name: nick, team: prev.team||null, role: prev.role||"op", at: Date.now()});
+  subscribe();
+}
+function subscribe(){
+  if(unsubGame) unsubGame(); if(unsubPlayers) unsubPlayers();
+  clearTimeout(loadTimer);
+  loadTimer = setTimeout(()=>{ $("globalErr").textContent = "ما قدرت أوصل لبيانات اللعبة للحين…"; }, 10000);
+  unsubGame = gameRef().onSnapshot(s => {
+    if(!s.metadata.fromCache){ clearTimeout(loadTimer); $("globalErr").textContent=""; }
+    game = s.exists ? s.data() : null;
+    render();
+  }, e => { clearTimeout(loadTimer); showErr(e); });
+  unsubPlayers = db.collection("rooms/"+roomCode+"/players").onSnapshot(s => {
+    players = {}; s.docs.forEach(d => { players[d.id] = d.data(); });
+    render();
+  }, e => showErr(e));
+}
+async function leaveRoom(){
+  try{ await playerRef().delete(); }catch(e){}
+  if(unsubGame) unsubGame(); if(unsubPlayers) unsubPlayers();
+  unsubGame = unsubPlayers = null; game=null; players={}; roomCode=null;
+  try{ history.replaceState(null,"",location.pathname); }catch(e){}
+  closeModal(); show("home");
+}
+
+/* ===================== LOBBY ===================== */
+document.querySelectorAll("[data-join]").forEach(b => b.onclick = async () => {
+  const [team, role] = b.dataset.join.split(":");
+  const me = players[myId]; if(!me) return;
+  if(role==="spy"){
+    const taken = Object.entries(players).find(([id,p]) => id!==myId && p.team===team && p.role==="spy");
+    if(taken){ toast("الفريق عنده قائد"); return; }
+  }
+  try{ await playerRef().set({...me, team, role}); }catch(e){ showErr(e); }
+});
+$("leaveBtn").onclick = leaveRoom;
+$("copyCode").onclick = async () => { try{ await navigator.clipboard.writeText(roomCode); toast("تم نسخ الكود"); }catch(e){ toast("الكود: "+roomCode); } };
+$("startBtn").onclick = async () => {
+  const t = teamInfo();
+  if(!t.red.members.length || !t.blue.members.length){ $("lobbyErr").textContent = "لازم يكون في كل فريق لاعب واحد على الأقل"; return; }
+  if(!t.red.spy || !t.blue.spy){ $("lobbyErr").textContent = "كل فريق يحتاج قائد"; return; }
+  $("lobbyErr").textContent = "";
+  await act(st => { Object.assign(st, freshGameState(st)); });
+};
+
+function teamInfo(){
+  const out = {red:{spy:null,ops:[],members:[]}, blue:{spy:null,ops:[],members:[]}, none:[]};
+  Object.entries(players).sort((a,b)=>(a[1].at||0)-(b[1].at||0)).forEach(([id,p]) => {
+    if(p.team!=="red" && p.team!=="blue"){ out.none.push(id); return; }
+    out[p.team].members.push(id);
+    if(p.role==="spy" && !out[p.team].spy) out[p.team].spy = id; else out[p.team].ops.push(id);
+  });
+  return out;
+}
+function chip(id){ const p=players[id]; return `<span class="chip ${id===myId?"me":""}">${esc(p?.name||"لاعب")}</span>`; }
+
+function renderLobby(){
+  show("lobby");
+  $("lobbyCode").textContent = roomCode;
+  const t = teamInfo();
+  $("redSpy").innerHTML = t.red.spy ? chip(t.red.spy) : '<span class="muted">—</span>';
+  $("blueSpy").innerHTML = t.blue.spy ? chip(t.blue.spy) : '<span class="muted">—</span>';
+  $("redOps").innerHTML = t.red.ops.map(chip).join("") || '<span class="muted">—</span>';
+  $("blueOps").innerHTML = t.blue.ops.map(chip).join("") || '<span class="muted">—</span>';
+  $("noTeam").innerHTML = t.none.map(chip).join("") || '<span class="muted">ولا أحد</span>';
+}
+
+/* ===================== GAME LOGIC ===================== */
+function myRole(){
+  const p = players[myId]; if(!p || !p.team) return {team:null, spy:false};
+  const t = teamInfo();
+  return {team:p.team, spy: t[p.team].spy===myId};
+}
+function canClue(){
+  const r = myRole(); if(!game || game.phase!=="play" || game.step!=="clue" || r.team!==game.turn) return false;
+  const t = teamInfo(); return r.spy || !t[r.team].spy;
+}
+function canGuess(){
+  const r = myRole(); if(!game || game.phase!=="play" || game.step!=="guess" || r.team!==game.turn) return false;
+  const t = teamInfo(); return !r.spy || t[r.team].ops.length===0;
+}
+function canAnswer(){
+  const r = myRole(); if(!game || game.step!=="trivia" || !game.trivia || r.team!==game.trivia.team) return false;
+  const t = teamInfo(); return !r.spy || t[r.team].ops.length===0;
+}
+
+function endTurn(st, why){
+  if(why) addLog(st, st.turn, why);
+  st.turn = other(st.turn); st.step = "clue"; st.clue = null; st.guessesLeft = 0; st.trivia = null;
+}
+function finish(st, team, reason){
+  st.phase = "over"; st.step = "done"; st.trivia = null;
+  if(reason==="assassin"){ st.winner = other(team); st.reason = `الفريق ${TEAM_AR[team]} كشف القاتل!`; addLog(st, team, "💀 كشفوا البطاقة القاتلة"); return; }
+  st.scores[team] += 300;
+  addLog(st, team, `خلّصوا كل بطاقاتهم (+300)`);
+  const r=st.scores.red, b=st.scores.blue;
+  st.winner = r===b ? team : (r>b ? "red" : "blue");
+  st.reason = `الفريق ${TEAM_AR[team]} كشف كل بطاقاته. النتيجة ${r} – ${b}`;
+}
+function checkSquares(st, idx, team){
+  let got = 0;
+  BLOCKS.forEach((blk,bi) => {
+    if(st.squares[bi]) return;
+    if(blk.includes(idx) && blk.every(i => st.revealed[i])){ st.squares[bi] = team; st.scores[team] += 100; got++; }
+  });
+  if(got) addLog(st, team, `◆ قفلوا ${got===1?"مربع":got+" مربعات"} (+${got*100})`);
+}
+function revealCard(st, idx, team){
+  if(st.phase!=="play" || st.step!=="guess" || st.turn!==team || st.revealed[idx]) return false;
+  st.revealed[idx] = true; st.revealedBy[idx] = team;
+  const col = st.colors[idx], w = st.words[idx];
+  checkSquares(st, idx, team);
+  if(col==="assassin"){ finish(st, team, "assassin"); return; }
+  if(col===team){
+    st.scores[team] += 100; st.left[team]--; st.guessesLeft--;
+    addLog(st, team, `✔ «${w}» صح (+100)`);
+    if(st.left[team]===0){ finish(st, team); return; }
+    if(st.guessesLeft<=0) endTurn(st, "خلصت محاولاتهم");
+    return;
+  }
+  if(col===other(team)){
+    const o = other(team); st.scores[o] += 100; st.left[o]--;
+    addLog(st, team, `✘ «${w}» طلعت للفريق ${TEAM_AR[o]}`);
+    if(st.left[o]===0){ finish(st, o); return; }
+    endTurn(st); return;
+  }
+  if(col==="neutral"){ addLog(st, team, `○ «${w}» محايدة`); endTurn(st); return; }
+  if(col==="kalak"){
+    st.guessesLeft--;
+    addLog(st, team, `★ «${w}» بطاقة تحدي! تنفتح لوحة الأسئلة للفريق ${TEAM_AR[team]}`);
+    st.step = "trivia";
+    st.trivia = {team, card: idx, cat: null, lvl: null, q: null, picked: null, fifty: null, dbl: false, deadline: Date.now()+30000};
+  }
+}
+function pickQuestion(st, cat, lvl){
+  const used = new Set(st.usedQ||[]);
+  const all = [0,1,2].map(k => ({q: CATS[cat][lvl*3+k], id: cat+":"+(lvl*3+k)}));
+  let pool = all.filter(x => !used.has(x.id));
+  if(!pool.length){ pool = all; const ids = new Set(all.map(x=>x.id)); st.usedQ = (st.usedQ||[]).filter(id => !ids.has(id)); }
+  const pick = pool[Math.floor(Math.random()*pool.length)];
+  const [text, correct, ...wrong] = pick.q;
+  const opts = shuffle([correct, ...wrong]);
+  st.usedQ = [...(st.usedQ||[]), pick.id];
+  st.usedCells = [...(st.usedCells||[]), cat+":"+lvl];
+  st.trivia.cat = cat; st.trivia.lvl = lvl;
+  st.trivia.q = {text, opts, ans: opts.indexOf(correct)};
+  st.trivia.deadline = Date.now()+30000;
+}
+function triviaPts(tr){ return LEVELS[tr.lvl] * (tr.dbl ? 2 : 1); }
+function useLifeline(st, kind){
+  const tr = st.trivia; if(!tr || !tr.q || tr.picked!==null) return false;
+  const ll = st.lifelines[tr.team]; if(!ll || !ll[kind]) return false;
+  ll[kind] = false;
+  if(kind==="fifty"){ const wrong = shuffle([0,1,2,3].filter(i=>i!==tr.q.ans)).slice(0,2); tr.fifty = wrong; addLog(st, tr.team, "🪄 استخدموا «حذف إجابتين»"); }
+  if(kind==="dbl"){ tr.dbl = true; addLog(st, tr.team, "✖️2 استخدموا «دبل النقاط»"); }
+  if(kind==="time"){ tr.deadline += 20000; addLog(st, tr.team, "⏱️ استخدموا «وقت إضافي»"); }
+}
+function resolveTrivia(st, choice){
+  const tr = st.trivia; if(!tr || !tr.q || tr.picked!==null && tr.picked!==undefined) return false;
+  tr.picked = choice;
+  const team = tr.team;
+  if(choice === tr.q.ans){
+    const pts = triviaPts(tr); st.scores[team] += pts;
+    addLog(st, team, `✔ جواب صح في «${tr.cat}» (+${pts})`);
+    st.step = "guess"; st.trivia = {...tr, done:true, ok:true, until: Date.now()+2500};
+    if(st.guessesLeft<=0){ st.lastTrivia = st.trivia; endTurn(st, "خلصت محاولاتهم"); return; }
+  } else {
+    addLog(st, team, choice===-1 ? "⌛ خلص وقت السؤال" : `✘ جواب غلط — الصح: ${tr.q.opts[tr.q.ans]}`);
+    st.lastTrivia = {...tr, done:true, ok:false, until: Date.now()+3000};
+    endTurn(st);
+    return;
+  }
+  st.lastTrivia = st.trivia; st.trivia = null;
+}
+
+/* ===================== GAME UI ===================== */
+function renderGame(){
+  show("game");
+  const g = game, r = myRole(), t = teamInfo();
+  $("gameCode").textContent = roomCode;
+  $("ptRed").textContent = g.scores.red; $("ptBlue").textContent = g.scores.blue;
+  $("lfRed").textContent = g.left.red; $("lfBlue").textContent = g.left.blue;
+  $("sqRed").textContent = g.squares.filter(x=>x==="red").length;
+  $("sqBlue").textContent = g.squares.filter(x=>x==="blue").length;
+  $("scRed").classList.toggle("active", g.phase==="play" && g.turn==="red");
+  $("scBlue").classList.toggle("active", g.phase==="play" && g.turn==="blue");
+
+  const tn = TEAM_AR[g.turn];
+  let status;
+  if(g.phase==="over") status = `🏆 فاز الفريق ${TEAM_AR[g.winner]}`;
+  else if(g.step==="clue") status = canClue() ? "دورك! أعط فريقك كلمة ورقم" : `بانتظار قائد الفريق ${tn}…`;
+  else if(g.step==="trivia") status = `★ لوحة الأسئلة للفريق ${TEAM_AR[g.trivia.team]}`;
+  else status = canGuess() ? "دوركم! اختاروا بطاقة" : `الفريق ${tn} يخمّن…`;
+  $("status").textContent = status;
+  $("status").style.color = g.phase==="over" ? "var(--gold)" : (g.turn==="red" ? "#ff9b94" : "#8fbaff");
+
+  // board
+  const spyView = r.spy || g.phase==="over";
+  const click = canGuess();
+  const b = $("board");
+  let html = "";
+  for(let i=0;i<25;i++){
+    const col = g.colors[i], rev = g.revealed[i];
+    let cls = "cardw";
+    if(rev) cls += " revealed r-"+col; else { if(spyView) cls += " spy-"+col; if(click) cls += " click"; }
+    html += `<div class="${cls}" data-i="${i}"><span class="w">${esc(g.words[i])}</span>${rev && g.revealedBy[i] ? `<span class="by">${g.revealedBy[i]==="red"?"🔴":"🔵"}</span>`:""}</div>`;
+  }
+  // square markers at the inner corner of each 2x2 block
+  BLOCKS.forEach((blk,bi) => {
+    const rr = Math.floor(bi/4), cc = bi%4, owner = g.squares[bi];
+    const isNew = owner && lastSquares && !lastSquares[bi];
+    html += `<div class="sq ${owner||""} ${isNew?"pop":""}" style="left:calc(${cc+1} * (100% + 8px) / 5 - 4px);top:calc(${rr+1} * (100% + 8px) / 5 - 4px)"></div>`;
+  });
+  b.innerHTML = html;
+  lastSquares = g.squares.slice();
+  b.querySelectorAll(".cardw.click").forEach(el => el.onclick = () => {
+    const i = +el.dataset.i, team = myRole().team;
+    act(st => revealCard(st, i, team));
+  });
+
+  // fix vertical marker positions: board rows are not square, so compute from real card sizes
+  requestAnimationFrame(() => {
+    const cards = b.querySelectorAll(".cardw"); if(cards.length<25) return;
+    const h = cards[0].offsetHeight, gap = 8;
+    b.querySelectorAll(".sq").forEach((el, bi) => { const rr = Math.floor(bi/4); el.style.top = ((rr+1)*(h+gap) - gap/2)+"px"; });
+  });
+
+  // clue box
+  const cb = $("clueBox");
+  if(g.phase==="over"){
+    cb.innerHTML = `<div class="clueshow"><small>انتهت الجولة</small>🏆 الفريق ${TEAM_AR[g.winner]}</div><div class="muted" style="text-align:center">${esc(g.reason)}</div>`;
+  } else if(g.step==="clue" && canClue()){
+    cb.innerHTML = `<b>أعط فريقك تلميح</b>
+      <input id="clueWord" maxlength="20" placeholder="كلمة واحدة">
+      <div class="row"><input id="clueNum" type="number" min="0" max="9" value="2" style="width:90px;text-align:center"><span class="muted" style="font-size:13px">عدد البطاقات (٠ = بلا حد)</span></div>
+      <button class="primary" id="sendClue">إرسال التلميح</button><div class="err" id="clueErr"></div>`;
+    $("sendClue").onclick = () => {
+      const w = $("clueWord").value.trim(), n = Math.max(0, Math.min(9, parseInt($("clueNum").value)||0));
+      if(!w || /\s/.test(w)){ $("clueErr").textContent = "كلمة وحدة بدون مسافات"; return; }
+      if(g.words.some((x,i)=>!g.revealed[i] && x===w)){ $("clueErr").textContent = "ما يصير تستخدم كلمة من اللوحة"; return; }
+      const team = myRole().team;
+      act(st => {
+        if(st.phase!=="play" || st.step!=="clue" || st.turn!==team) return false;
+        st.clue = {word:w, num:n}; st.step = "guess"; st.guessesLeft = n===0 ? 25 : n+1;
+        addLog(st, team, `💬 التلميح: «${w}» – ${n===0?"∞":n}`);
+      });
+    };
+  } else if(g.clue){
+    cb.innerHTML = `<div class="clueshow"><small>تلميح الفريق ${tn}</small>${esc(g.clue.word)} · ${g.clue.num===0?"∞":g.clue.num}</div>
+      <div class="muted" style="text-align:center;font-size:14px">باقي محاولات: ${g.guessesLeft>=20?"∞":g.guessesLeft}</div>
+      ${canGuess() ? `<button id="passBtn">إنهاء دورنا</button>` : ""}`;
+    if($("passBtn")) $("passBtn").onclick = () => { const team=myRole().team; act(st => { if(st.turn!==team || st.step!=="guess") return false; endTurn(st, "أنهوا دورهم"); }); };
+  } else {
+    cb.innerHTML = `<div class="clueshow"><small>بانتظار التلميح</small>…</div>`;
+  }
+
+  // me
+  const nm = p => esc(players[p]?.name||"—");
+  $("meInfo").innerHTML = r.team ? `أنت في الفريق <b style="color:${r.team==="red"?"var(--red)":"var(--blue)"}">${TEAM_AR[r.team]}</b> — ${r.spy?"القائد 🕵️":"مخمّن"}<br>القادة: 🔴 ${t.red.spy?nm(t.red.spy):"—"} · 🔵 ${t.blue.spy?nm(t.blue.spy):"—"}` : `أنت متفرج. ارجع لـ«تغيير الفرق» عشان تنضم.`;
+
+  // log
+  $("log").innerHTML = (g.log||[]).map(l => `<div class="${l.t||""}">${esc(l.m)}</div>`).join("");
+
+  renderModal();
+}
+
+/* ===================== MODAL (Kalak + win) ===================== */
+let modalKey = null;
+function closeModal(){ $("overlay").classList.add("hidden"); modalKey=null; }
+function renderModal(){
+  const g = game;
+  if(g.phase==="play" && g.step==="trivia" && g.trivia){
+    const tr = g.trivia, mine = canAnswer();
+    $("overlay").classList.remove("hidden");
+    const tc = tr.team==="red" ? "var(--red)" : "var(--blue)";
+    const ll = g.lifelines?.[tr.team] || {};
+    if(!tr.q){
+      const used = new Set(g.usedCells||[]);
+      $("modal").innerHTML = `<h2>★ لوحة الأسئلة</h2><div>الفريق <b style="color:${tc}">${TEAM_AR[tr.team]}</b> ${mine?"اختاروا فئة وصعوبة":"يختار سؤال…"}</div>
+        <div class="timer" id="tmr"></div>
+        <div class="qboard">${CAT_NAMES.map(c => `<div class="qcol"><div class="qcat">${esc(c)}</div>${LEVELS.map((pt,l) => {
+          const u = used.has(c+":"+l);
+          return `<button class="qcell" data-cat="${esc(c)}" data-lvl="${l}" ${(!mine||u)?"disabled":""}>${u?"—":pt}</button>`; }).join("")}</div>`).join("")}</div>`;
+      $("modal").querySelectorAll("[data-cat]").forEach(bt => bt.onclick = () => {
+        const cat = bt.dataset.cat, lvl = +bt.dataset.lvl;
+        act(st => { if(st.step!=="trivia" || !st.trivia || st.trivia.q || (st.usedCells||[]).includes(cat+":"+lvl)) return false; pickQuestion(st, cat, lvl); addLog(st, st.trivia.team, `اختاروا «${cat}» على ${LEVELS[lvl]}`); });
+      });
+    } else {
+      const hide = new Set(tr.fifty||[]);
+      $("modal").innerHTML = `<h2>★ ${esc(tr.cat)} · ${triviaPts(tr)}${tr.dbl?" (دبل)":""}</h2><div class="muted">سؤال للفريق <b style="color:${tc}">${TEAM_AR[tr.team]}</b></div>
+        <div class="timer" id="tmr"></div><div class="q">${esc(tr.q.text)}</div>
+        <div class="opts">${tr.q.opts.map((o,i)=>`<button data-opt="${i}" ${(!mine||hide.has(i))?"disabled":""} style="${hide.has(i)?"visibility:hidden":""}">${esc(o)}</button>`).join("")}</div>
+        <div class="lifes"><span class="muted">وسائل المساعدة:</span>
+          <button data-ll="fifty" ${(!mine||!ll.fifty)?"disabled":""}>🪄 حذف إجابتين</button>
+          <button data-ll="dbl" ${(!mine||!ll.dbl)?"disabled":""}>✖️2 دبل</button>
+          <button data-ll="time" ${(!mine||!ll.time)?"disabled":""}>⏱️ +20 ثانية</button></div>`;
+      $("modal").querySelectorAll("[data-opt]").forEach(bt => bt.onclick = () => {
+        const ch = +bt.dataset.opt;
+        act(st => { if(st.step!=="trivia" || !st.trivia || !st.trivia.q) return false; resolveTrivia(st, ch); });
+      });
+      $("modal").querySelectorAll("[data-ll]").forEach(bt => bt.onclick = () => {
+        const k = bt.dataset.ll; act(st => { if(st.step!=="trivia") return false; return useLifeline(st, k); });
+      });
+    }
+    modalKey = "trivia"; tick(); return;
+  }
+  // brief result flash for the last Kalak question
+  const lt = g.lastTrivia;
+  if(lt && lt.q && lt.until > Date.now() && g.phase==="play"){
+    $("overlay").classList.remove("hidden");
+    $("modal").innerHTML = `<h2>${lt.ok?"✔ صح!":(lt.picked===-1?"⌛ خلص الوقت":"✘ غلط")}</h2><div class="q">${esc(lt.q.text)}</div>
+      <div class="opts">${lt.q.opts.map((o,i)=>`<button disabled class="${i===lt.q.ans?"right":(i===lt.picked?"wrong":"")}" style="opacity:1">${esc(o)}</button>`).join("")}</div>`;
+    modalKey = "result"; setTimeout(()=>{ if(modalKey==="result") { closeModal(); } }, Math.max(300, lt.until-Date.now())); return;
+  }
+  if(g.phase==="over"){
+    if(modalKey!=="over-"+g.v && modalKey!=="over-dismissed-"+g.v){
+      $("overlay").classList.remove("hidden");
+      const wc = g.winner==="red"?"var(--red)":"var(--blue)";
+      $("modal").innerHTML = `<h2>انتهت الجولة</h2><div class="win" style="color:${wc}">🏆 فاز الفريق ${TEAM_AR[g.winner]}</div>
+        <p class="muted">${esc(g.reason)}</p><div style="font-size:22px;font-weight:800">🔴 ${g.scores.red} — ${g.scores.blue} 🔵</div>
+        <div class="row" style="justify-content:center;margin-top:14px"><button class="primary" id="mNew">جولة جديدة</button><button id="mClose">شوف اللوحة</button></div>`;
+      $("mNew").onclick = newRound; $("mClose").onclick = () => { closeModal(); modalKey="over-dismissed-"+g.v; };
+      modalKey = "over-"+g.v;
+    }
+    return;
+  }
+  closeModal();
+}
+function tick(){
+  const el = $("tmr"); if(!el || !game?.trivia) return;
+  const left = Math.max(0, Math.ceil((game.trivia.deadline - Date.now())/1000));
+  el.textContent = left;
+  el.style.color = left<=5 ? "#ff8a80" : "var(--text)";
+}
+setInterval(() => {
+  if(!game || game.phase!=="play" || game.step!=="trivia" || !game.trivia) return;
+  tick();
+  // anyone in the room can close an expired question (latest state is re-checked under the lease)
+  if(Date.now() > game.trivia.deadline + 800 && players[myId] && !tick._busy){
+    tick._busy = true;
+    act(st => {
+      if(st.step!=="trivia" || !st.trivia || Date.now() <= st.trivia.deadline) return false;
+      if(!st.trivia.q){ addLog(st, st.trivia.team, "⌛ ما اختاروا سؤال بالوقت"); st.lastTrivia=null; endTurn(st); return; }
+      resolveTrivia(st, -1);
+    }).finally(()=>{ tick._busy=false; });
+  }
+}, 500);
+
+async function newRound(){ closeModal(); await act(st => { Object.assign(st, freshGameState(st)); }); }
+$("newRound").onclick = newRound;
+$("toLobby").onclick = () => act(st => { st.phase = "lobby"; st.trivia = null; st.lastTrivia = null; });
+
+/* ===================== RENDER ROOT ===================== */
+function render(){
+  if(!roomCode){ show("home"); return; }
+  if(!game){ return; }
+  if(game.phase==="lobby"){ closeModal(); renderLobby(); return; }
+  if(!game.words){ renderLobby(); return; }
+  renderGame();
+}
+window.addEventListener("resize", () => { if(game && game.phase!=="lobby" && roomCode) renderGame(); });
+
+init();
+</script>
+</body>
+</html>
