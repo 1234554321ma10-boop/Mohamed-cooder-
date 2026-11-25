@@ -218,7 +218,42 @@ input:focus{border-color:var(--gold)}
 <div class="overlay hidden" id="overlay"><div class="modal" id="modal"></div></div>
 <div class="toast hidden" id="toast"></div>
 
-<script>
+<script type="module">
+/* ===================== FIREBASE ===================== */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { initializeFirestore, doc, collection, getDoc, setDoc, deleteDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const fbApp = initializeApp({
+  apiKey: "AIzaSyA2tPVuWXMsw0zacbVFB_s6wL4RDCKpOsQ",
+  authDomain: "fateen-aed67.firebaseapp.com",
+  projectId: "fateen-aed67",
+  storageBucket: "fateen-aed67.firebasestorage.app",
+  messagingSenderId: "695170275234",
+  appId: "1:695170275234:web:0121c3ce63de7e9ff604fb"
+});
+const fs = initializeFirestore(fbApp, { ignoreUndefinedProperties: true });
+const fbReady = signInAnonymously(getAuth(fbApp)).then(c => c.user.uid);
+const wrapSnap = s => ({ id: s.id, exists: s.exists(), data: () => s.data(), metadata: s.metadata });
+const fbDb = {
+  doc: p => { const r = doc(fs, p); return {
+    get: async () => wrapSnap(await getDoc(r)),
+    set: d => setDoc(r, d),
+    delete: () => deleteDoc(r),
+    onSnapshot: (ok, err) => onSnapshot(r, s => ok(wrapSnap(s)), err)
+  }; },
+  collection: p => ({ onSnapshot: (ok, err) => onSnapshot(collection(fs, p), s => ok({ docs: s.docs.map(d => ({ id: d.id, data: () => d.data() })) }), err) }),
+  // atomic read-modify-write (replaces the old lease mechanism)
+  transact: (p, fn) => runTransaction(fs, async tx => {
+    const r = doc(fs, p), s = await tx.get(r);
+    if(!s.exists()) return;
+    const st = structuredClone(s.data());
+    if(fn(st) === false) return;
+    st.v = (st.v || 0) + 1;
+    tx.set(r, st);
+  })
+};
+
 /* ===================== DATA ===================== */
 const WORDS = ("تفاحة قمر شمس بحر جمل صقر نخلة قهوة سيارة طائرة قلم كتاب باب مفتاح ساعة هاتف جبل صحراء مطر ثلج نار ماء ملك أسد ذئب حصان سمكة لؤلؤ سفينة ميناء سوق برج جسر قصر خيمة دلة تمر رز خبز عسل حليب ملح سكر فلفل ليمون موز عنب بطيخ وردة شجرة غابة نهر جزيرة كهف نجمة كوكب صاروخ روبوت حاسوب شاشة كاميرا مرآة كرسي طاولة سرير وسادة شنطة حذاء قبعة نظارة خاتم ذهب فضة حديد ماس كنز خريطة بوصلة قرصان شبح ساحر تنين فارس سيف درع قلعة طبيب معلم شرطي طباخ مهندس لاعب ملعب كرة هدف حكم صافرة طبل عود أغنية فيلم مسرح مهرج سيرك فيل زرافة قرد دب نمر ثعلب بومة حمامة ببغاء نحلة نملة عنكبوت فراشة ثعبان تمساح دلفين حوت قرش أخطبوط سلحفاة ضفدع بطريق مظلة شمعة مصباح بركان زلزال رعد برق رياح غيمة سهم شبكة فخ سر حلم ظل صوت مدرسة مستشفى مطار قطار دراجة باص تاكسي بنك فلوس بطاقة رسالة طابع هدية كعكة شاي بخور عطر غترة بيت مطبخ ثلاجة بالون جرس عين قلب يد رأس").split(" ");
 
@@ -346,42 +381,23 @@ function addLog(st, team, m){ st.log = [{t:team, m}, ...(st.log||[])].slice(0,30
 function gameRef(){ return db.doc("rooms/"+roomCode); }
 function playerRef(){ return db.doc("rooms/"+roomCode+"/players/"+myId); }
 
-// Apply a change to the latest game state, holding a short lease so two players can't clash.
+// Apply a change to the latest game state atomically (Firestore transaction retries on conflict).
 async function act(fn){
-  const ref = gameRef();
-  for(let i=0;i<8;i++){
-    let lease;
-    try{ lease = await ref.acquire({holder: myId+":"+Math.random().toString(36).slice(2,7), ttlMs: 4000}); }
-    catch(e){ lease = {acquired:true}; }
-    if(lease.acquired){
-      try{
-        const snap = await ref.get();
-        if(!snap.exists) return;
-        const st = structuredClone(snap.data());
-        if(fn(st) === false) return;
-        st.v = (st.v||0)+1;
-        await ref.set(st);
-      }catch(e){ showErr(e); }
-      return;
-    }
-    await sleep(250 + Math.random()*350);
-  }
-  toast("الشبكة زحمة، جرب مرة ثانية");
+  try{ await db.transact("rooms/"+roomCode, fn); }catch(e){ showErr(e); }
 }
 function showErr(e){
   console.error(e);
   const code = e && e.code;
-  $("globalErr").textContent = code==="invalid_argument" ? "ما عندك صلاحية تعديل في هذي اللعبة. اطلب من صاحب اللعبة يعطيك صلاحية «Contributor»." :
-    code==="quota_exceeded" ? "امتلأت قاعدة بيانات اللعبة." : "صار خطأ في الاتصال، جرب مرة ثانية.";
+  $("globalErr").textContent = code==="permission-denied" ? "ما عندك صلاحية. تأكد من قواعد Firestore." :
+    code==="resource-exhausted" ? "امتلأت قاعدة بيانات اللعبة." : "صار خطأ في الاتصال، جرب مرة ثانية.";
 }
 
 /* ===================== HOME ===================== */
 async function init(){
   $("nick").value = lsGet("sq_nick") || "";
-  try{ db = await claude.use("db"); }catch(e){ db=null; }
-  try{ user = await claude.use("user"); }catch(e){ user=null; }
+  try{ const uid = await fbReady; db = fbDb; user = {id: async () => uid}; }catch(e){ console.error(e); db=null; }
   if(!db){
-    $("homeErr").textContent = "اللعب الجماعي يحتاج تفتح اللعبة من رابطها في Claude وأنت مسجل دخول.";
+    $("homeErr").textContent = "ما قدرت أتصل بالسيرفر. تأكد من الإنترنت، وأن «الدخول المجهول» مفعّل في Firebase.";
     $("createBtn").disabled = $("joinBtn").disabled = true;
     return;
   }
